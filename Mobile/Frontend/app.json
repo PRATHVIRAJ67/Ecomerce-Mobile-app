@@ -43,7 +43,8 @@
       ],
       "expo-secure-store",
       "expo-font",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withAndroidAbis"
     ],
     "experiments": {
       "typedRoutes": true,

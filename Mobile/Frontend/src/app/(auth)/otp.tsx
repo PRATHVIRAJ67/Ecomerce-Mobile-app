@@ -14,6 +14,16 @@ import { toast } from '@/store';
 const LENGTH = 6;
 const RESEND_AFTER = 45;
 
+/**
+ * Shown under the code boxes. If the Supabase email templates don't include {{ .Token }}, customers receive a
+ * link instead of a 6-digit code — and that link opens the website, not the app. This tells them what to do.
+ */
+const LINK_HELP: Record<OtpMode, { text: string; action: string }> = {
+  email: { text: 'Sign in with your password instead — the link in the email opens our website, not the app.', action: 'Sign in with password' },
+  signup: { text: 'Tap the link in the email to confirm your account, then come back and sign in with your password.', action: 'Go to sign in' },
+  recovery: { text: 'Open the link to choose a new password on our website, then sign in here with it.', action: 'Back to sign in' },
+};
+
 /** One-time code verification for email sign-in, sign-up confirmation and password recovery. */
 export default function OtpScreen() {
   const params = useLocalSearchParams<{ email: string; mode: OtpMode; next?: string }>();
@@ -119,7 +129,17 @@ export default function OtpScreen() {
           </Pressable>
         )}
       </View>
-      {mode === 'signup' ? <Txt className="text-center text-[12.5px] leading-[18px] text-muted">You can also tap the link in the email, then come back and sign in.</Txt> : null}
+      <View className="gap-1 rounded-2xl border border-line bg-white px-4 py-3.5">
+        <Txt weight="semibold" className="text-[13.5px]">
+          Got a link instead of a code?
+        </Txt>
+        <Txt className="text-[13px] leading-[18px] text-ink-soft">{LINK_HELP[mode].text}</Txt>
+        <Pressable accessibilityRole="button" onPress={() => router.replace({ pathname: '/login', params: { next } })} hitSlop={8} className="mt-1 self-start">
+          <Txt weight="semibold" className="text-[13.5px] text-forest-700">
+            {LINK_HELP[mode].action}
+          </Txt>
+        </Pressable>
+      </View>
     </AuthShell>
   );
 }

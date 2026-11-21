@@ -39,7 +39,7 @@ export const ProductCard = memo(function ProductCard({ product, width, priority 
       style={[{ width }, shadow.card]}
     >
       <View style={{ width: '100%', aspectRatio: 4 / 5 }}>
-        <ProductImage uri={product.images[0]?.url} seed={product.category_slug ?? product.slug} hints={[product.category_name, product.name]} style={{ flex: 1, opacity: product.in_stock ? 1 : 0.6 }} priority={priority} />
+        <ProductImage uri={product.images[0]?.url} seed={product.category_slug ?? product.slug} hints={[product.category_name, product.name]} style={{ flex: 1, opacity: product.in_stock ? 1 : 0.6 }} priority={priority} displayWidth={width} />
         <View className="absolute left-2.5 right-2.5 top-2.5 flex-row items-start justify-between">
           <View className="gap-1">
             {!product.in_stock ? <Badge tone="dark">Sold out</Badge> : off >= 5 ? <Badge tone="terracotta">{`${off}% off`}</Badge> : null}

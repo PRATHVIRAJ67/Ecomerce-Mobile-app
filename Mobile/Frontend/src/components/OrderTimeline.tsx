@@ -1,4 +1,5 @@
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS, type Order, type OrderStatus, type PaymentStatus } from '@ecommerce/shared';
+import { router } from 'expo-router';
 import { Check, CircleDot, Clock, House, PackageCheck, PackageOpen, Truck, CircleX, type LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { formatDateTime } from '@/lib/format';
@@ -25,9 +26,17 @@ const TONE: Record<OrderStatus, 'forest' | 'success' | 'warning' | 'danger'> = {
 
 export const OrderStatusBadge = ({ status }: { status: OrderStatus }) => <Badge tone={TONE[status]}>{ORDER_STATUS_LABELS[status]}</Badge>;
 
+const PAYMENT_TONE: Record<PaymentStatus, 'success' | 'danger' | 'neutral' | 'warning'> = {
+  pending: 'neutral',
+  paid: 'success',
+  failed: 'danger',
+  refund_pending: 'warning',
+  refunded: 'success',
+  refund_failed: 'danger',
+};
+
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
-  const tone = status === 'paid' ? 'success' : status === 'failed' ? 'danger' : status === 'pending' ? 'neutral' : 'warning';
-  return <Badge tone={tone}>{PAYMENT_STATUS_LABELS[status]}</Badge>;
+  return <Badge tone={PAYMENT_TONE[status]}>{PAYMENT_STATUS_LABELS[status]}</Badge>;
 }
 
 /** Vertical tracking timeline driven by the order's real status history. */
@@ -48,7 +57,20 @@ export function OrderTimeline({ order }: { order: Order }) {
             {order.cancelled_at ? ` · ${formatDateTime(order.cancelled_at)}` : ''}
           </Txt>
           {order.payment_status === 'refund_pending' ? <Txt className="mt-1 text-[13px] text-ink-soft">Your refund is being processed to the original payment method.</Txt> : null}
-          {order.payment_status === 'refunded' ? <Txt className="mt-1 text-[13px] text-ink-soft">Your payment has been refunded.</Txt> : null}
+          {order.payment_status === 'refunded' ? (
+            <Txt className="mt-1 text-[13px] leading-[18px] text-ink-soft">
+              {`Refunded${order.refunded_at ? ` on ${formatDateTime(order.refunded_at)}` : ''} to your original payment method. Banks can take 5–7 business days to show it.`}
+            </Txt>
+          ) : null}
+          {order.payment_status === 'refund_failed' ? (
+            <Txt weight="semibold" className="mt-1 text-[13px] leading-[18px] text-danger">
+              {'Refund failed – '}
+              <Txt weight="semibold" className="text-[13px] text-danger underline" onPress={() => router.push('/support')} accessibilityRole="link">
+                contact support
+              </Txt>
+              {` with order number ${order.order_number}.`}
+            </Txt>
+          ) : null}
         </View>
       </View>
     );

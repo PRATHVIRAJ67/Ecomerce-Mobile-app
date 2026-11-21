@@ -1,8 +1,10 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Apple, Citrus, Cookie, CookingPot, Droplets, Flame, Palette, Shirt, Sprout, Wheat, type LucideIcon } from 'lucide-react-native';
+import { imageWidthFor, resizedImageUrl } from '@ecommerce/shared';
 import { memo, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { PixelRatio, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { IMAGE_CDN } from '@/lib/config';
 import { C } from '@/lib/theme';
 
 const ICONS: [RegExp, LucideIcon][] = [
@@ -69,16 +71,26 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   priority?: 'low' | 'normal' | 'high';
   alt?: string;
+  /** Rendered width (dp) when `style` has no numeric width, e.g. a card whose image fills a flex container. */
+  displayWidth?: number;
 }
 
-/** expo-image (disk + memory cache, fade-in) with the branded fallback when there is no photo or it fails. */
-export const ProductImage = memo(function ProductImage({ uri, seed, hints, style, priority = 'normal', alt }: Props) {
-  const [failed, setFailed] = useState(false);
-  if (!uri || failed) return <ImageFallback seed={seed} hints={hints} style={style} />;
+/**
+ * expo-image (disk + memory cache, fade-in) with the branded fallback when there is no photo or it fails.
+ * With IMAGE_CDN set it requests a resized copy (rendered width × pixel ratio, rounded up to a standard width);
+ * if that fails it retries the original upload before showing the fallback.
+ */
+export const ProductImage = memo(function ProductImage({ uri, seed, hints, style, priority = 'normal', alt, displayWidth }: Props) {
+  const [broken, setBroken] = useState<string[]>([]);
+  const styleWidth = StyleSheet.flatten(style)?.width;
+  const width = displayWidth ?? (typeof styleWidth === 'number' ? styleWidth : undefined);
+  const resized = uri && width ? resizedImageUrl(uri, imageWidthFor(width * PixelRatio.get()), IMAGE_CDN) : uri;
+  const source = [resized, uri].find((u): u is string => Boolean(u) && !broken.includes(u!));
+  if (!source) return <ImageFallback seed={seed} hints={hints} style={style} />;
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: C.creamDark }, style]}>
       <Image
-        source={{ uri }}
+        source={{ uri: source }}
         style={{ width: '100%', height: '100%' }}
         contentFit="cover"
         transition={250}
@@ -87,7 +99,7 @@ export const ProductImage = memo(function ProductImage({ uri, seed, hints, style
         recyclingKey={uri}
         accessibilityLabel={alt}
         accessible={Boolean(alt)}
-        onError={() => setFailed(true)}
+        onError={() => setBroken((b) => [...b, source])}
       />
     </View>
   );

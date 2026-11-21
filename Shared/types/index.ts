@@ -217,6 +217,11 @@ export interface Order {
   customer_phone: string | null;
   razorpay_order_id: string | null;
   razorpay_payment_id: string | null;
+  /** Razorpay refund for a cancelled, paid online order (migration 20261121000000_refunds). */
+  razorpay_refund_id?: string | null;
+  refunded_at?: string | null;
+  /** Why Razorpay could not refund (shown to staff; customers see "contact support"). */
+  refund_error?: string | null;
   notes: string | null;
   cancel_reason: string | null;
   placed_at: string;

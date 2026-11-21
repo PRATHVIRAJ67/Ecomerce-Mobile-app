@@ -17,3 +17,8 @@ function devApiUrl(): string {
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || devApiUrl()).replace(/\/+$/, '');
 export const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 export const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+/**
+ * Cloudflare image resizing: origin of a Cloudflare zone with Images → Transformations enabled (e.g. https://uru.in).
+ * Empty = off (product photos load at their original size, as on *.workers.dev).
+ */
+export const IMAGE_CDN = (process.env.EXPO_PUBLIC_IMAGE_CDN ?? '').trim();

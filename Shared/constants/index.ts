@@ -69,7 +69,8 @@ export const REVENUE_STATUSES: readonly OrderStatus[] = ['confirmed', 'packed', 
 export const PAYMENT_METHODS = ['cod', 'razorpay'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refund_pending', 'refunded'] as const;
+/** refund_pending → refunded | refund_failed (Razorpay refund for a cancelled, paid online order). */
+export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refund_pending', 'refunded', 'refund_failed'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
@@ -78,6 +79,7 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   failed: 'Failed',
   refund_pending: 'Refund pending',
   refunded: 'Refunded',
+  refund_failed: 'Refund failed',
 };
 
 export const INVENTORY_REASONS = ['initial', 'order', 'order_cancelled', 'restock', 'adjustment', 'correction'] as const;
