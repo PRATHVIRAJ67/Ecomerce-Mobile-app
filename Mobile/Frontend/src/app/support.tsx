@@ -41,7 +41,7 @@ export default function SupportScreen() {
     <View className="flex-1 bg-cream">
       <ScreenHeader title="Support" />
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30 }}>
-        <Eyebrow>W’e here to help</Eyebrow>
+        <Eyebrow>We’re here to help</Eyebrow>
         <Display className="mt-1 text-[32px] leading-[38px]">How can we help?</Display>
 
         <View className="mt-6 gap-3">

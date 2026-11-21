@@ -24,7 +24,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           {subtitle ? <Txt className="mt-2 text-[15px] leading-[22px] text-ink-soft">{subtitle}</Txt> : null}
           {!supabaseConfigured ? (
             <View accessibilityRole="alert" className="mt-6 rounded-2xl bg-warning-tint p-4">
-              <Txt className="text-warning">Customer accounts are’ configured for this app yet (missing Supabase settings).</Txt>
+              <Txt className="text-warning">Customer accounts aren’t configured for this app yet (missing Supabase settings).</Txt>
             </View>
           ) : (
             <View className="mt-8 gap-4">{children}</View>

@@ -97,7 +97,7 @@ export function DeliveryLocation({ light }: { light?: boolean }) {
               </PressableScale>
             );
           })}
-          {addresses && addresses.length === 0 ? <Txt className="py-4 text-center text-ink-soft">You have’ saved any addresses yet.</Txt> : null}
+          {addresses && addresses.length === 0 ? <Txt className="py-4 text-center text-ink-soft">You haven’t saved any addresses yet.</Txt> : null}
         </View>
       </Sheet>
     </>

@@ -77,7 +77,7 @@ export default function Login() {
           </Pressable>
         </>
       ) : (
-        <Txt className="text-[13.5px] leading-[19px] text-ink-soft">W’l email you a 6-digit code to sign in — no password needed.</Txt>
+        <Txt className="text-[13.5px] leading-[19px] text-ink-soft">We’ll email you a 6-digit code to sign in — no password needed.</Txt>
       )}
       <Button title={mode === 'password' ? 'Sign in' : 'Email me a code'} size="lg" loading={busy} onPress={submit} />
       <View className="my-1 flex-row items-center gap-3">

@@ -141,12 +141,12 @@ function Payment() {
               <Txt weight="semibold" className="mt-4 text-[16px]">
                 {phase.kind === 'verifying' ? 'Confirming your payment…' : 'Preparing secure payment…'}
               </Txt>
-              <Txt className="mt-1 text-center text-muted">Please do’ close the app.</Txt>
+              <Txt className="mt-1 text-center text-muted">Please don’t close the app.</Txt>
             </>
           ) : alreadyDone ? (
             <>
               <ShieldCheck size={44} color={C.success} />
-              <Display className="mt-4 text-center text-[24px]">This order does’ need payment</Display>
+              <Display className="mt-4 text-center text-[24px]">This order doesn’t need payment</Display>
               <Button title="View order" className="mt-6" onPress={() => router.replace({ pathname: '/orders/[id]', params: { id: id! } })} />
             </>
           ) : (
