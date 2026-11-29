@@ -32,4 +32,7 @@ config.resolver.blockList = [
   new RegExp(`${escape(path.join(sharedRoot, 'node_modules'))}[/\\\\].*`),
 ];
 
-module.exports = withNativeWind(config, { input: './src/global.css' });
+// inlineRem: NativeWind turns 1rem into 14 px on a phone by default, which put every rem-based class (text-sm,
+// max-w-*, any spacing not overridden in tailwind.config.js) off the 4 px grid and smaller than the web build shows.
+// 16 px matches the browser, the website and the design tokens.
+module.exports = withNativeWind(config, { input: './src/global.css', inlineRem: 16 });

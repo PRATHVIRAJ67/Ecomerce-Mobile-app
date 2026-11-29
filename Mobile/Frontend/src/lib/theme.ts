@@ -1,4 +1,4 @@
-import { colors, palette } from '@ecommerce/shared';
+import { colors, palette, shadows } from '@ecommerce/shared';
 
 /**
  * Colour + shadow tokens for places where className can't reach (icons, gradients, animated styles).
@@ -28,19 +28,16 @@ export const C = {
   danger: palette.danger.DEFAULT,
 } as const;
 
+type ShadowName = keyof typeof shadows;
+const native = (name: ShadowName) => {
+  const s = shadows[name].native;
+  return { shadowColor: s.color, shadowOpacity: s.opacity, shadowRadius: s.radius, shadowOffset: { width: 0, height: s.y }, elevation: s.elevation };
+};
+
+/** The shared shadow set (Shared/constants/tokens.ts) as React Native style objects — same names as the website. */
 export const shadow = {
-  card: {
-    shadowColor: palette.forest[800],
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 2,
-  },
-  lift: {
-    shadowColor: palette.forest[800],
-    shadowOpacity: 0.16,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
-  },
+  sm: native('sm'),
+  card: native('card'),
+  lift: native('lift'),
+  raised: native('raised'),
 } as const;

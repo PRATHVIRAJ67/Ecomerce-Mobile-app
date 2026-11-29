@@ -1,12 +1,13 @@
 /**
- * URU design tokens — the single source of truth for brand colours.
+ * URU design tokens — the single source of truth for colour, type, spacing, radius and shadow.
  *
- * `palette` is the ONLY place colour values are defined. It is consumed directly by:
- *  - Website/Frontend/vite.config.ts → generates src/styles/tokens.generated.css (Tailwind v4 `@theme` variables,
- *    e.g. `--color-forest-700`, `--color-ink-soft`) on every dev start and build;
- *  - Mobile/Frontend/tailwind.config.js → NativeWind `theme.extend.colors`;
- *  - Mobile/Frontend/src/lib/theme.ts → `C` (icon colours, gradients, animated styles).
- * Naming follows Tailwind: numeric keys are shades, `DEFAULT` is the bare name (`cream`), other keys are suffixes (`cream-dark`).
+ * Nothing in the apps defines these values again. They are consumed by:
+ *  - Website/Frontend/vite.config.ts → generates src/styles/tokens.generated.css (Tailwind v4 `@theme` variables:
+ *    `--color-*`, `--text-*`, `--spacing`, `--radius-*`, `--shadow-*`) on every dev start and build;
+ *  - Mobile/Frontend/tailwind.config.js → NativeWind theme (colours, font sizes, spacing, radii);
+ *  - Mobile/Frontend/src/lib/theme.ts → `C` and `shadow` (icon colours, gradients, native shadows).
+ * Colour naming follows Tailwind: numeric keys are shades, `DEFAULT` is the bare name (`cream`), other keys are
+ * suffixes (`cream-dark`). `node scripts/check-design-tokens.mjs` checks that redesigned screens use nothing else.
  */
 export const palette = {
   forest: {
@@ -30,6 +31,11 @@ export const palette = {
     600: '#B85E2F',
     700: '#97491F',
   },
+  /** Accents from the home hero artwork (Website/Frontend/src/assets/hero): gold highlights and the saffron button. */
+  turmeric: { 200: '#FCD580', 300: '#FAC85C', 400: '#FEBA0A' },
+  saffron: { 500: '#EA6D03', 600: '#CC5F02' },
+  /** The deep green of the hero artwork, behind the picture where it doesn't reach. */
+  leaf: '#073416',
   cream: { DEFAULT: '#FAF7F0', dark: '#F1EBDD' },
   sand: '#E9DFCA',
   ink: { DEFAULT: '#1D2722', soft: '#4A5650' },
@@ -73,13 +79,69 @@ export const fonts = {
   body: 'Inter',
 } as const;
 
-export const radii = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+/**
+ * Type scale, in px. Redesigned screens use only these sizes: `text-display`, `text-h1` … `text-caption` on both apps.
+ * Each step carries its line height, plus letter-spacing (em) for the large serif sizes. `desktop` applies on the
+ * website from 768 px wide; the app always uses the phone size. Pair display–h3 with `font-display` (Fraunces);
+ * h4 and below are Inter unless a design calls for the serif.
+ *
+ *   display  hero headline            h3       card / panel heading     small    secondary text, buttons, labels
+ *   h1       page title               h4       small heading            caption  meta (origin, unit, MRP), badges
+ *   h2       section title            body     paragraphs, inputs
+ */
+export const typeScale = {
+  display: { size: 40, line: 44, tracking: -0.02, desktop: { size: 60, line: 64 } },
+  h1: { size: 30, line: 36, tracking: -0.02, desktop: { size: 40, line: 48 } },
+  h2: { size: 24, line: 30, tracking: -0.01, desktop: { size: 32, line: 38 } },
+  h3: { size: 20, line: 26, desktop: { size: 24, line: 30 } },
+  h4: { size: 18, line: 24 },
+  body: { size: 16, line: 24 },
+  small: { size: 14, line: 20 },
+  caption: { size: 12, line: 16 },
+} as const;
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, '2xl': 32, '3xl': 48 } as const;
+/**
+ * Spacing is a 4 px grid. Tailwind's numeric spacing classes ARE this scale on both apps: p-1 = 4 px, p-2 = 8,
+ * p-3 = 12, p-4 = 16, p-5 = 20, p-6 = 24, p-8 = 32 … Use whole steps; 0.5 (2 px) is the only half step, for hairline
+ * nudges. For React Native inline styles use `space(n)` (e.g. `gap: space(3)` = 12).
+ */
+export const spacing = { unit: 4 } as const;
+export const space = (steps: number): number => steps * spacing.unit;
 
+/**
+ * Corner radii, in px. Names match Tailwind's `rounded-*` on both apps (`rounded` alone = sm).
+ * Typical use: chips/tags sm, inputs and buttons xl, product cards 2xl, sheets and hero panels 3xl, pills full.
+ */
+export const radius = { sm: 4, lg: 8, xl: 12, '2xl': 16, '3xl': 24, full: 9999 } as const;
+
+/**
+ * Elevation: `shadow-sm | shadow-card | shadow-lift | shadow-raised` on the website, `shadow.*` style objects in the app
+ * (src/lib/theme.ts). `layers` is the CSS box-shadow; `native` is the single shadow iOS/Android can draw for it.
+ *   sm: small floating controls (heart, badges)   card: resting cards   lift: hovered cards, menus   raised: drawers, modals
+ */
 export const shadows = {
-  card: '0 1px 2px rgba(29, 39, 34, 0.04), 0 4px 16px rgba(29, 39, 34, 0.06)',
-  raised: '0 8px 30px rgba(15, 53, 38, 0.12)',
+  sm: {
+    layers: [
+      { y: 1, blur: 2, color: palette.ink.DEFAULT, alpha: 0.06 },
+      { y: 2, blur: 6, color: palette.ink.DEFAULT, alpha: 0.06 },
+    ],
+    native: { color: palette.forest[800], y: 2, radius: 4, opacity: 0.08, elevation: 1 },
+  },
+  card: {
+    layers: [
+      { y: 1, blur: 2, color: palette.ink.DEFAULT, alpha: 0.04 },
+      { y: 6, blur: 20, color: palette.ink.DEFAULT, alpha: 0.05 },
+    ],
+    native: { color: palette.forest[800], y: 6, radius: 14, opacity: 0.07, elevation: 2 },
+  },
+  lift: {
+    layers: [{ y: 14, blur: 40, color: palette.forest[800], alpha: 0.14 }],
+    native: { color: palette.forest[800], y: 12, radius: 24, opacity: 0.16, elevation: 8 },
+  },
+  raised: {
+    layers: [{ y: 20, blur: 60, color: palette.forest[800], alpha: 0.22 }],
+    native: { color: palette.forest[800], y: 16, radius: 32, opacity: 0.22, elevation: 12 },
+  },
 } as const;
 
 export const brand = {

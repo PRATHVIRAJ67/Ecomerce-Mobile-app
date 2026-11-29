@@ -1,14 +1,15 @@
-import type { Banner } from '@ecommerce/shared';
+import { palette, type Banner } from '@ecommerce/shared';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, type Href } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlatList, Linking, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
+import heroArt from '@/assets/images/hero-village-to-city.webp';
 import { C } from '@/lib/theme';
-import { Display, PressableScale, Skeleton, Txt } from '../ui';
+import { Display, PressableScale, Txt } from '../ui';
 
 function openLink(url: string | null) {
   if (!url) return;
@@ -16,51 +17,148 @@ function openLink(url: string | null) {
   else router.push(url.replace(/^\/category\//, '/category/') as Href);
 }
 
-const HEIGHT = 420;
+/** The "village to city" artwork (same picture as the website banner), 1242 × 724. */
+const ART_RATIO = 1242 / 724;
+/** Height of the copy above the artwork: brand line, two-line headline, three lines of points, button. */
+const COPY_HEIGHT = 272;
+/** Hero text may grow with the phone's font size, but only this much, so it stays inside the banner. */
+const FONT_CAP = 1.15;
 
-/** Brand hero when the merchant hasn't scheduled home banners yet — no fake offers. */
-function BrandHero({ width, tagline }: { width: number; tagline?: string }) {
+const BRAND_POINTS = ['Spices', 'Pickles & Preserves', 'Organic Produce', 'Handloom & Textiles', 'Home & Kitchen', 'Handicrafts', 'and More'];
+
+interface Slide {
+  id: string;
+  /** Plain text for screen readers. */
+  label: string;
+  title: ReactNode;
+  points?: string[];
+  subtitle?: string | null;
+  cta: string | null;
+  onPress?: () => void;
+}
+
+/** The leaf mark beside "uru" in the banner's brand line. */
+function LeafMark() {
   return (
-    <View style={{ width, height: HEIGHT }} className="overflow-hidden rounded-[30px]">
-      <LinearGradient colors={[C.forest, C.forestDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', inset: 0 }} />
-      <Svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} style={{ position: 'absolute' }}>
-        <Circle cx={width - 70} cy={HEIGHT - 190} r={58} fill={C.terracotta} />
-        <Circle cx={width - 70} cy={HEIGHT - 190} r={84} fill="none" stroke={C.terracotta} strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="3 8" />
-        <Path d={`M0 ${HEIGHT} C ${width * 0.3} ${HEIGHT - 120}, ${width * 0.6} ${HEIGHT - 110}, ${width} ${HEIGHT - 150} V${HEIGHT}Z`} fill="#0F3526" />
-        <Path d={`M${width * 0.25} ${HEIGHT} C ${width * 0.55} ${HEIGHT - 70}, ${width * 0.8} ${HEIGHT - 80}, ${width} ${HEIGHT - 60} V${HEIGHT}Z`} fill="#0A2A1D" />
-      </Svg>
-      <View className="flex-1 justify-between p-6">
-        <View>
-          <View className="self-start rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
-            <Txt weight="semibold" className="text-[10.5px] uppercase tracking-[2px] text-terracotta-200">
-              Sourced from Indian villages
-            </Txt>
-          </View>
-          <Display className="mt-5 text-[38px] leading-[42px] text-cream">The taste of home,</Display>
-          <Display italic className="text-[38px] leading-[44px] text-terracotta-300">
-            delivered.
-          </Display>
-          <Txt className="mt-3 max-w-[78%] text-[14.5px] leading-[21px] text-cream/80">{tagline ?? 'Your Village. Your City. Your URU.'} Heirloom spices, farm produce, handloom and craft.</Txt>
-        </View>
-        <PressableScale onPress={() => router.push('/products')} hapticOnPress className="h-12 flex-row items-center gap-2 self-start rounded-2xl bg-terracotta-500 px-5" accessibilityLabel="Start shopping">
-          <Txt weight="semibold" className="text-[15px] text-white">
-            Start shopping
-          </Txt>
-          <ArrowRight size={18} color={C.white} />
-        </PressableScale>
-      </View>
-    </View>
+    <Svg width={18} height={18} viewBox="0 0 24 24">
+      <Path
+        fill={C.white}
+        fillRule="evenodd"
+        d="M21.5 2.5C11.6 2.5 4.6 6.6 4.6 14c0 1.6.4 3 1.1 4.3L3 21l1 1 2.7-2.7c1.3.7 2.7 1.1 4.3 1.1 7.4 0 10.5-7.9 10.5-17.9ZM17.4 6.4c-4 2.6-7.2 6-9.6 10.3l1.3.7c2.3-4.1 5.4-7.4 9.2-9.9l-.9-1.1Z"
+      />
+    </Svg>
   );
 }
 
-export function HeroCarousel({ banners, loading, tagline }: { banners: Banner[]; loading?: boolean; tagline?: string }) {
+/** One banner: brand line and copy on the deep green, the artwork along the bottom fading up into it. */
+function HeroSlide({ slide, width, height, first }: { slide: Slide; width: number; height: number; first: boolean }) {
+  const artHeight = Math.round(width / ART_RATIO);
+  return (
+    <PressableScale
+      onPress={slide.onPress}
+      disabled={!slide.onPress}
+      scaleTo={0.985}
+      accessibilityLabel={`${slide.label}${slide.subtitle ? `. ${slide.subtitle}` : ''}`}
+      accessibilityRole={slide.onPress ? 'link' : 'image'}
+      style={{ width, height }}
+      className="overflow-hidden rounded-3xl bg-leaf"
+    >
+      <Image source={heroArt} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: artHeight }} contentFit="cover" priority={first ? 'high' : 'normal'} />
+      <LinearGradient colors={[palette.leaf, 'rgba(7,52,22,0)']} style={{ position: 'absolute', left: 0, right: 0, top: height - artHeight, height: 72 }} />
+      <View className="px-5 pt-6">
+        <View className="flex-row items-center">
+          <LeafMark />
+          <Display className="ml-1.5 text-h4 text-white" maxFontSizeMultiplier={FONT_CAP}>
+            uru
+          </Display>
+          <View className="mx-3 h-5 w-px bg-white/30" />
+          <Txt
+            weight="semibold"
+            // Narrow phones (≈360 dp) need tighter letters for the whole line to fit.
+            className={`flex-1 uppercase text-turmeric-200 ${width < 330 ? 'text-[11px] tracking-[0.4px]' : 'text-caption tracking-[1.2px]'}`}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+            maxFontSizeMultiplier={FONT_CAP}
+          >
+            Village to City Marketplace
+          </Txt>
+        </View>
+        <Display className="mt-4 text-h2 text-white" numberOfLines={3} maxFontSizeMultiplier={FONT_CAP}>
+          {slide.title}
+        </Display>
+        {slide.points ? (
+          // Each point carries a leading dot; the clipping wrapper hides the dot that starts a new line.
+          <View className="mt-3 overflow-hidden">
+            <View className="-ml-5 flex-row flex-wrap">
+              {slide.points.map((p) => (
+                <View key={p} className="flex-row">
+                  <Txt className="w-5 text-center text-small text-white/70" maxFontSizeMultiplier={FONT_CAP}>
+                    •
+                  </Txt>
+                  <Txt className="text-small text-white/90" maxFontSizeMultiplier={FONT_CAP}>
+                    {p}
+                  </Txt>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : slide.subtitle ? (
+          <Txt className="mt-3 text-small text-white/85" numberOfLines={3} maxFontSizeMultiplier={FONT_CAP}>
+            {slide.subtitle}
+          </Txt>
+        ) : null}
+        {slide.cta ? (
+          <View className="mt-5 h-11 flex-row items-center gap-2 self-start rounded-full bg-saffron-500 px-6">
+            <Txt weight="semibold" className="text-small text-white" maxFontSizeMultiplier={FONT_CAP}>
+              {slide.cta}
+            </Txt>
+            <ArrowRight size={18} color={C.white} />
+          </View>
+        ) : null}
+      </View>
+    </PressableScale>
+  );
+}
+
+/**
+ * Home hero: the "village to city" banner (same design as the website). The brand slide always comes first; banners
+ * scheduled in the admin (placement home_hero) follow with their own copy over the same artwork.
+ */
+export function HeroCarousel({ banners }: { banners: Banner[] }) {
   const { width: screen } = useWindowDimensions();
   const width = screen - 40;
+  // Copy on top, artwork below (its faded top tucks under the button). Narrow phones get room for an extra line.
+  const height = Math.round(COPY_HEIGHT + (width < 330 ? 40 : 0) + width / ART_RATIO - 28);
   const reduced = useReducedMotion();
-  const ref = useRef<FlatList<Banner>>(null);
+  const ref = useRef<FlatList<Slide>>(null);
   const [index, setIndex] = useState(0);
   const [interacting, setInteracting] = useState(false);
-  const count = banners.length;
+
+  const slides: Slide[] = [
+    {
+      id: 'brand',
+      label: 'Authentic Village Goods, Delivered to Your City',
+      title: (
+        <>
+          {'Authentic Village Goods,\nDelivered to '}
+          <Display className="text-h2 text-turmeric-400">Your City</Display>
+        </>
+      ),
+      points: BRAND_POINTS,
+      cta: 'Shop Now',
+      onPress: () => router.push('/products'),
+    },
+    ...banners.map((b) => ({
+      id: b.id,
+      label: b.title,
+      title: b.title,
+      subtitle: b.subtitle,
+      cta: b.link_url ? b.cta_label || 'Shop now' : null,
+      onPress: b.link_url ? () => openLink(b.link_url) : undefined,
+    })),
+  ];
+  const count = slides.length;
 
   useEffect(() => {
     if (count < 2 || reduced || interacting) return;
@@ -74,15 +172,6 @@ export function HeroCarousel({ banners, loading, tagline }: { banners: Banner[];
     return () => clearInterval(t);
   }, [count, reduced, interacting]);
 
-  if (loading) return <Skeleton style={{ marginHorizontal: 20, height: HEIGHT, borderRadius: 30 }} />;
-  if (!count) {
-    return (
-      <View className="px-5">
-        <BrandHero width={width} tagline={tagline} />
-      </View>
-    );
-  }
-
   const onEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.round(e.nativeEvent.contentOffset.x / (width + 12)));
     setInteracting(false);
@@ -92,9 +181,9 @@ export function HeroCarousel({ banners, loading, tagline }: { banners: Banner[];
     <View accessibilityLabel="Featured offers">
       <FlatList
         ref={ref}
-        data={banners}
+        data={slides}
         horizontal
-        keyExtractor={(b) => b.id}
+        keyExtractor={(s) => s.id}
         showsHorizontalScrollIndicator={false}
         snapToInterval={width + 12}
         decelerationRate="fast"
@@ -102,37 +191,12 @@ export function HeroCarousel({ banners, loading, tagline }: { banners: Banner[];
         onScrollBeginDrag={() => setInteracting(true)}
         onMomentumScrollEnd={onEnd}
         getItemLayout={(_, i) => ({ length: width + 12, offset: (width + 12) * i, index: i })}
-        renderItem={({ item, index: i }) => (
-          <PressableScale
-            onPress={() => openLink(item.link_url)}
-            disabled={!item.link_url}
-            scaleTo={0.985}
-            accessibilityLabel={`${item.title}${item.subtitle ? `. ${item.subtitle}` : ''}`}
-            accessibilityRole={item.link_url ? 'link' : 'image'}
-            style={{ width, height: HEIGHT }}
-            className="overflow-hidden rounded-[30px] bg-forest-800"
-          >
-            <Image source={{ uri: item.mobile_image_url || item.image_url }} style={{ position: 'absolute', inset: 0 }} contentFit="cover" transition={300} priority={i === 0 ? 'high' : 'normal'} cachePolicy="memory-disk" />
-            <LinearGradient colors={['transparent', 'rgba(10,42,29,0.35)', 'rgba(10,42,29,0.9)']} style={{ position: 'absolute', inset: 0 }} />
-            <View className="flex-1 justify-end p-6">
-              <Display className="text-[32px] leading-[36px] text-cream">{item.title}</Display>
-              {item.subtitle ? <Txt className="mt-2 text-[14.5px] leading-[20px] text-cream/85">{item.subtitle}</Txt> : null}
-              {item.link_url ? (
-                <View className="mt-5 h-11 flex-row items-center gap-2 self-start rounded-2xl bg-terracotta-500 px-5">
-                  <Txt weight="semibold" className="text-[14px] text-white">
-                    {item.cta_label || 'Shop now'}
-                  </Txt>
-                  <ArrowRight size={16} color={C.white} />
-                </View>
-              ) : null}
-            </View>
-          </PressableScale>
-        )}
+        renderItem={({ item, index: i }) => <HeroSlide slide={item} width={width} height={height} first={i === 0} />}
       />
       {count > 1 && (
         <View className="mt-3 flex-row justify-center gap-1.5" accessibilityLabel={`Slide ${index + 1} of ${count}`}>
-          {banners.map((b, i) => (
-            <View key={b.id} className={`h-1.5 rounded-full ${i === index ? 'w-6 bg-forest-700' : 'w-1.5 bg-forest-700/25'}`} />
+          {slides.map((s, i) => (
+            <View key={s.id} className={`h-1.5 rounded-full ${i === index ? 'w-6 bg-forest-700' : 'w-1.5 bg-forest-700/25'}`} />
           ))}
         </View>
       )}

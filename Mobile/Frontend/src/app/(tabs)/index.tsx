@@ -80,7 +80,8 @@ export default function HomeScreen() {
           <ErrorState error={home.error} onRetry={() => void home.refetch()} title="We couldn't load the store" />
         ) : (
           <View className="gap-11 pt-2">
-            <HeroCarousel banners={hero} loading={home.isPending} tagline={data?.settings.store_tagline} />
+            {/* The brand slide needs no data, so the hero shows straight away; scheduled banners join once loaded. */}
+            <HeroCarousel banners={hero} />
             <CategoryGrid categories={data?.categories ?? []} loading={home.isPending} />
             <ProductRail eyebrow="Popular right now" title="Trending" products={data?.trending} loading={home.isPending} onViewAll={() => router.push({ pathname: '/products', params: { sort: 'popular', title: 'Trending' } })} />
             <ProductRail eyebrow="Customer favourites" title="Best sellers" products={data?.best_sellers} loading={home.isPending} onViewAll={() => router.push({ pathname: '/products', params: { sort: 'popular', title: 'Best sellers' } })} />
